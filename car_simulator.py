@@ -2,9 +2,9 @@
 import pygame
 import math
 
-SCREEN_HEIGHT = 1280
-SCREEN_WIDTH = 720
-VELOCITY = 150
+SCREEN_HEIGHT = 720
+SCREEN_WIDTH = 1280
+VELOCITY = 200 # Initial Velocity
 
 class Vehicle():
     def __init__(self, width : int, height : int, color : str, pos_x : int, pos_y : int):
@@ -43,7 +43,7 @@ class Vehicle():
 
 def init_simulation():
     pygame.init()
-    screen = pygame.display.set_mode((SCREEN_HEIGHT, SCREEN_WIDTH))
+    screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
     clock = pygame.time.Clock()
     running = True
     dt = 0
@@ -66,23 +66,28 @@ def init_simulation():
         if keys[pygame.K_w]:
             vehicle.move_forward(VELOCITY * dt)
 
-        if keys[pygame.K_s]:
+        if keys[pygame.K_r]:
             vehicle.move_backward(VELOCITY * dt)
 
-        if keys[pygame.K_a]:
-            vehicle.turn(60 * dt)
+        moving_forward = keys[pygame.K_w]
+        moving_backward = keys[pygame.K_r]
 
-        if keys[pygame.K_d]:
-            vehicle.turn(-60 * dt)
+        if moving_forward or moving_backward:
+            if keys[pygame.K_a]:
+                vehicle.turn(60 * dt)
+
+            if keys[pygame.K_d]:
+                vehicle.turn(-60 * dt)
 
         vehicle_rect = vehicle.surface.get_rect(
             center=(vehicle.pos_x, vehicle.pos_y)
         )
 
+        original_center = vehicle_rect.center
         vehicle_rect.clamp_ip(screen.get_rect())
 
-        vehicle.pos_x = vehicle_rect.centerx
-        vehicle.pos_y = vehicle_rect.centery
+        vehicle.pos_x += vehicle_rect.centerx - original_center[0]
+        vehicle.pos_y += vehicle_rect.centery - original_center[1]
 
         screen.fill("black")
 
