@@ -4,7 +4,7 @@ import math
 
 SCREEN_HEIGHT = 1280
 SCREEN_WIDTH = 720
-VELOCITY = 5
+VELOCITY = 150
 
 class Vehicle():
     def __init__(self, width : int, height : int, color : str, pos_x : int, pos_y : int):
@@ -23,18 +23,18 @@ class Vehicle():
         self.surface = self.original_surface
 
     def turn(self, angle: float):
-        self.angle += angle
+        self.angle = (self.angle + angle) % 360
 
         self.surface = pygame.transform.rotate(
             self.original_surface,
             self.angle
         )
 
-    def accelerate(self, magnitude : float):
+    def move_forward(self, magnitude : float):
         self.pos_x += magnitude * math.cos(math.radians(self.angle))
         self.pos_y -= magnitude * math.sin(math.radians(self.angle))
 
-    def reverse(self, magnitude : float):
+    def move_backward(self, magnitude : float):
         self.pos_x -= magnitude * math.cos(math.radians(self.angle))
         self.pos_y += magnitude * math.sin(math.radians(self.angle))
 
@@ -47,7 +47,11 @@ def init_simulation():
     clock = pygame.time.Clock()
     running = True
     dt = 0
-    vehicle = Vehicle(180, 90, "blue", (screen.get_width() / 2) - (180 / 2), screen.get_height() / 2 - (90 / 2))
+    vehicle = Vehicle(
+        100, 40, "blue",
+        screen.get_width() / 2,
+        screen.get_height() / 2
+    )
 
     while running:
 
@@ -60,22 +64,31 @@ def init_simulation():
         keys = pygame.key.get_pressed()
 
         if keys[pygame.K_w]:
-            vehicle.accelerate(300 * dt)
+            vehicle.move_forward(VELOCITY * dt)
 
         if keys[pygame.K_s]:
-            vehicle.reverse(300 * dt)
+            vehicle.move_backward(VELOCITY * dt)
 
         if keys[pygame.K_a]:
-            vehicle.turn(180 * dt)
+            vehicle.turn(60 * dt)
 
         if keys[pygame.K_d]:
-            vehicle.turn(-180 * dt)
+            vehicle.turn(-60 * dt)
+
+        vehicle_rect = vehicle.surface.get_rect(
+            center=(vehicle.pos_x, vehicle.pos_y)
+        )
+
+        vehicle_rect.clamp_ip(screen.get_rect())
+
+        vehicle.pos_x = vehicle_rect.centerx
+        vehicle.pos_y = vehicle_rect.centery
 
         screen.fill("black")
 
         screen.blit(
             vehicle.surface,
-            vehicle.surface.get_rect(center=(vehicle.pos_x, vehicle.pos_y))
+            vehicle_rect
         )
 
         pygame.display.flip()
