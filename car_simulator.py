@@ -1,10 +1,10 @@
 # Example file showing a basic pygame "game loop"
 import pygame
 import math
+import time
 
 SCREEN_HEIGHT = 720
 SCREEN_WIDTH = 1280
-VELOCITY = 200 # Initial Velocity
 
 class Vehicle():
     def __init__(self, width : int, height : int, color : str, pos_x : int, pos_y : int):
@@ -14,6 +14,10 @@ class Vehicle():
         
         self.pos_x = pos_x
         self.pos_y = pos_y
+        self.velocity = 160 # default velocity
+
+        self.MAX_VELOCITY = 800
+        self.MIN_VELOCITY = -400
 
         self.angle = 0
 
@@ -30,15 +34,21 @@ class Vehicle():
             self.angle
         )
 
-    def move_forward(self, magnitude : float):
-        self.pos_x += magnitude * math.cos(math.radians(self.angle))
-        self.pos_y -= magnitude * math.sin(math.radians(self.angle))
+    def move_forward(self):
+        if self.velocity < self.MAX_VELOCITY:
+            if self.velocity == 0: self.velocity = 0.5 
+            else: self.velocity += self.velocity * 0.09
 
-    def move_backward(self, magnitude : float):
-        self.pos_x -= magnitude * math.cos(math.radians(self.angle))
-        self.pos_y += magnitude * math.sin(math.radians(self.angle))
+    def apply_brake(self):
+        if self.velocity > 0.8:
+            self.velocity -= self.velocity * 0.09
+        else: self.velocity = 0
 
-    def brake(self):
+    def update_position(self, dt : float):
+        self.pos_x += self.velocity * dt * math.cos(math.radians(self.angle))
+        self.pos_y -= self.velocity * dt * math.sin(math.radians(self.angle))
+
+    def reverse(self):
         pass
 
 def init_simulation():
@@ -64,26 +74,22 @@ def init_simulation():
         keys = pygame.key.get_pressed()
 
         if keys[pygame.K_w]:
-            vehicle.move_forward(VELOCITY * dt)
+            vehicle.move_forward()
 
-        if keys[pygame.K_r]:
-            vehicle.move_backward(VELOCITY * dt)
+        if keys[pygame.K_s]:
+            vehicle.apply_brake()
+        if keys[pygame.K_a]:
+            vehicle.turn(60 * dt)
+        if keys[pygame.K_d]:
+            vehicle.turn(-60 * dt)
 
-        moving_forward = keys[pygame.K_w]
-        moving_backward = keys[pygame.K_r]
-
-        if moving_forward or moving_backward:
-            if keys[pygame.K_a]:
-                vehicle.turn(60 * dt)
-
-            if keys[pygame.K_d]:
-                vehicle.turn(-60 * dt)
-
+        vehicle.update_position(dt)
+        
         vehicle_rect = vehicle.surface.get_rect(
             center=(vehicle.pos_x, vehicle.pos_y)
         )
-
         original_center = vehicle_rect.center
+        
         vehicle_rect.clamp_ip(screen.get_rect())
 
         vehicle.pos_x += vehicle_rect.centerx - original_center[0]
