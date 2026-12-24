@@ -2,8 +2,8 @@
 import pygame
 import math
 
-SCREEN_HEIGHT = 720
-SCREEN_WIDTH = 1280
+SCREEN_HEIGHT = 920
+SCREEN_WIDTH = 1480
 
 class Vehicle():
     def __init__(self, width : int, height : int, color : str, pos_x : int, pos_y : int):
@@ -59,8 +59,28 @@ class Vehicle():
         self.pos_x += self.velocity * dt * math.cos(math.radians(self.angle))
         self.pos_y -= self.velocity * dt * math.sin(math.radians(self.angle))
 
-    def reverse(self):
-        pass
+    def move_backward(self, dt : float):
+        ACCELERATION = -200
+
+        self.velocity = max(
+            self.velocity + ACCELERATION * dt,
+            self.MIN_VELOCITY
+        )
+
+    def apply_friction(self, dt: float):
+        FRICTION = 50
+
+        if self.velocity > 0:
+            self.velocity = max(
+                0,
+                self.velocity - FRICTION * dt
+            )
+
+        elif self.velocity < 0:
+            self.velocity = min(
+                0,
+                self.velocity + FRICTION * dt
+            )
 
 def init_simulation():
     pygame.init()
@@ -86,14 +106,16 @@ def init_simulation():
 
         if keys[pygame.K_w]:
             vehicle.move_forward(dt)
-
+        if keys[pygame.K_r]:
+            vehicle.move_backward(dt)
         if keys[pygame.K_s]:
             vehicle.apply_brake(dt)
         if keys[pygame.K_a]:
             vehicle.turn(60 * dt)
         if keys[pygame.K_d]:
             vehicle.turn(-60 * dt)
-
+        else:
+            vehicle.apply_friction(dt)
         vehicle.update_position(dt)
         
         vehicle_rect = vehicle.surface.get_rect(
