@@ -1,7 +1,6 @@
 # Example file showing a basic pygame "game loop"
 import pygame
 import math
-import time
 
 SCREEN_HEIGHT = 720
 SCREEN_WIDTH = 1280
@@ -14,7 +13,7 @@ class Vehicle():
         
         self.pos_x = pos_x
         self.pos_y = pos_y
-        self.velocity = 160 # default velocity
+        self.velocity = 0 # default velocity
 
         self.MAX_VELOCITY = 800
         self.MIN_VELOCITY = -400
@@ -34,15 +33,27 @@ class Vehicle():
             self.angle
         )
 
-    def move_forward(self):
-        if self.velocity < self.MAX_VELOCITY:
-            if self.velocity == 0: self.velocity = 0.5 
-            else: self.velocity += self.velocity * 0.09
+    def move_forward(self, dt:float):
+        ACCELERATION = 200
 
-    def apply_brake(self):
-        if self.velocity > 0.8:
-            self.velocity -= self.velocity * 0.09
-        else: self.velocity = 0
+        self.velocity = min(
+            self.velocity + ACCELERATION * dt,
+            self.MAX_VELOCITY
+        )
+
+    def apply_brake(self, dt : float):
+        BRAKING_FORCE = 350
+
+        if self.velocity > 0:
+            self.velocity = max(
+                self.velocity - BRAKING_FORCE * dt,
+                0
+            )
+        elif self.velocity < 0:
+            self.velocity = min(
+                self.velocity + BRAKING_FORCE * dt,
+                0
+            )
 
     def update_position(self, dt : float):
         self.pos_x += self.velocity * dt * math.cos(math.radians(self.angle))
@@ -74,10 +85,10 @@ def init_simulation():
         keys = pygame.key.get_pressed()
 
         if keys[pygame.K_w]:
-            vehicle.move_forward()
+            vehicle.move_forward(dt)
 
         if keys[pygame.K_s]:
-            vehicle.apply_brake()
+            vehicle.apply_brake(dt)
         if keys[pygame.K_a]:
             vehicle.turn(60 * dt)
         if keys[pygame.K_d]:
@@ -89,7 +100,7 @@ def init_simulation():
             center=(vehicle.pos_x, vehicle.pos_y)
         )
         original_center = vehicle_rect.center
-        
+
         vehicle_rect.clamp_ip(screen.get_rect())
 
         vehicle.pos_x += vehicle_rect.centerx - original_center[0]
