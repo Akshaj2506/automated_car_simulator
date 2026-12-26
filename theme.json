@@ -1,0 +1,16 @@
+{
+    "#draw_button": {
+        "images" : {
+            "normal_image" : {
+                "path": "assets/pencil.png"
+            }
+        }
+    },
+    "#erase_button": {
+        "images" : {
+            "normal_image": {
+                "path": "assets/eraser.png"
+            }
+        }
+    }
+}

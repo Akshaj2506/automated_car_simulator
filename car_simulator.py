@@ -1,90 +1,15 @@
 # Example file showing a basic pygame "game loop"
 import pygame
-import math
+import pygame_gui
+from vehicle import Vehicle
 
 SCREEN_HEIGHT = 920
 SCREEN_WIDTH = 1480
 
-class Vehicle():
-    def __init__(self, width : int, height : int, color : str, pos_x : int, pos_y : int):
-        self.WIDTH = width
-        self.HEIGHT = height
-        self.COLOR = color
-        
-        self.pos_x = pos_x
-        self.pos_y = pos_y
-        self.velocity = 0 # default velocity
-
-        self.MAX_VELOCITY = 800
-        self.MIN_VELOCITY = -400
-
-        self.angle = 0
-
-        self.original_surface = pygame.Surface((width, height), pygame.SRCALPHA)
-        self.original_surface.fill(color)
-
-        self.surface = self.original_surface
-
-    def turn(self, angle: float):
-        self.angle = (self.angle + angle) % 360
-
-        self.surface = pygame.transform.rotate(
-            self.original_surface,
-            self.angle
-        )
-
-    def move_forward(self, dt:float):
-        ACCELERATION = 200
-
-        self.velocity = min(
-            self.velocity + ACCELERATION * dt,
-            self.MAX_VELOCITY
-        )
-
-    def apply_brake(self, dt : float):
-        BRAKING_FORCE = 350
-
-        if self.velocity > 0:
-            self.velocity = max(
-                self.velocity - BRAKING_FORCE * dt,
-                0
-            )
-        elif self.velocity < 0:
-            self.velocity = min(
-                self.velocity + BRAKING_FORCE * dt,
-                0
-            )
-
-    def update_position(self, dt : float):
-        self.pos_x += self.velocity * dt * math.cos(math.radians(self.angle))
-        self.pos_y -= self.velocity * dt * math.sin(math.radians(self.angle))
-
-    def move_backward(self, dt : float):
-        ACCELERATION = -200
-
-        self.velocity = max(
-            self.velocity + ACCELERATION * dt,
-            self.MIN_VELOCITY
-        )
-
-    def apply_friction(self, dt: float):
-        FRICTION = 50
-
-        if self.velocity > 0:
-            self.velocity = max(
-                0,
-                self.velocity - FRICTION * dt
-            )
-
-        elif self.velocity < 0:
-            self.velocity = min(
-                0,
-                self.velocity + FRICTION * dt
-            )
-
 def init_simulation():
     pygame.init()
     screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
+    ui_manager = pygame_gui.UIManager((SCREEN_WIDTH, SCREEN_HEIGHT), theme_path="theme.json")
     clock = pygame.time.Clock()
     running = True
     dt = 0
@@ -94,6 +19,18 @@ def init_simulation():
         screen.get_height() / 2
     )
 
+    draw_button = pygame_gui.elements.UIButton(relative_rect=pygame.Rect((0, 100, 70,70)),
+        text='',
+        manager=ui_manager,
+        object_id= "#draw_button"
+    )
+
+    eraser_button = pygame_gui.elements.UIButton(relative_rect=pygame.Rect((0, 170, 70, 70)),
+        text= '',
+        manager= ui_manager,
+        object_id= "#erase_button"
+    )
+
     while running:
 
         dt = clock.tick(60) / 1000
@@ -101,6 +38,12 @@ def init_simulation():
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
+            if event.type == pygame_gui.UI_BUTTON_PRESSED:
+                if event.ui_element == draw_button:
+                    print(f"x: {vehicle.pos_x} y: {vehicle.pos_y}")
+            ui_manager.process_events(event)
+
+        ui_manager.update(dt)
 
         keys = pygame.key.get_pressed()
 
@@ -116,6 +59,7 @@ def init_simulation():
             vehicle.turn(-60 * dt)
         else:
             vehicle.apply_friction(dt)
+        
         vehicle.update_position(dt)
         
         vehicle_rect = vehicle.surface.get_rect(
@@ -134,6 +78,7 @@ def init_simulation():
             vehicle.surface,
             vehicle_rect
         )
+        ui_manager.draw_ui(screen)
 
         pygame.display.flip()
 
